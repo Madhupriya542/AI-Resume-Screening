@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <section class="section-heading">
+        <div>
+            <h2>Create Job Posting</h2>
+            <p class="section-subtitle">Build a job role that candidates can be matched against.</p>
+        </div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <ul class="flash-list">
+                {% for category, message in messages %}
+                    <li><strong>{{ category }}:</strong> {{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
+    <div class="form-card">
+        <form method="POST">
+            <label>Job Title</label>
+            <input type="text" name="title" value="{{ title or '' }}">
+
+            <label>Description</label>
+            <textarea name="description" rows="6">{{ description or '' }}</textarea>
+
+            <label>Skills Required</label>
+            <input type="text" name="skills_required" value="{{ skills_required or '' }}">
+
+            <label>Experience Required</label>
+            <input type="text" name="experience_required" value="{{ experience_required or '' }}">
+
+            <button type="submit">Create Job Posting</button>
+        </form>
+    </div>
+{% endblock %}

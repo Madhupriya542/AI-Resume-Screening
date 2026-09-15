@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <section class="section-heading">
+        <div>
+            <h2>Job Postings</h2>
+            <p class="section-subtitle">Manage open roles and keep your hiring pipeline organized.</p>
+        </div>
+        <a class="primary-button" href="/jobs/new">Create New Job</a>
+    </section>
+
+    <div class="job-grid">
+        {% if jobs %}
+            {% for job in jobs %}
+                <div class="job-card">
+                    <h2>{{ job.title }}</h2>
+                    <div class="job-meta">
+                        <span class="job-pill">Experience: {{ job.experience_required }}</span>
+                    </div>
+                    <p>{{ job.description }}</p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="job-card">
+                <p>No job postings yet. Add a job to start matching candidates.</p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

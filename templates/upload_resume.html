@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <section class="section-heading">
+        <div>
+            <h2>Upload Resume</h2>
+            <p class="section-subtitle">Submit a candidate resume and review parsed details instantly.</p>
+        </div>
+    </section>
+
+    <div class="form-card">
+        <form method="POST" enctype="multipart/form-data">
+            <label>Select Resume PDF</label>
+            <input type="file" name="resume" required>
+            <button type="submit">Upload Resume</button>
+        </form>
+    </div>
+
+    {% if resume and resume_ranking %}
+        <!-- Resume Ranking Card -->
+        <div class="ranking-card">
+            {% set score = resume_ranking %}
+            {% if score >= 80 %}
+                <div class="ranking-score excellent">{{ score }}</div>
+                <div class="ranking-info">
+                    <h3>Excellent Resume Quality</h3>
+                    <p>Your resume is well-structured with strong skills, experience, and education details. You're ready to apply!</p>
+                </div>
+            {% elif score >= 60 %}
+                <div class="ranking-score good">{{ score }}</div>
+                <div class="ranking-info">
+                    <h3>Good Resume Quality</h3>
+                    <p>Your resume looks solid overall. Consider the suggestions below to strengthen your profile further.</p>
+                </div>
+            {% elif score >= 40 %}
+                <div class="ranking-score fair">{{ score }}</div>
+                <div class="ranking-info">
+                    <h3>Fair Resume Quality</h3>
+                    <p>Your resume has some good elements but needs improvement. Review the suggestions below to enhance your chances.</p>
+                </div>
+            {% else %}
+                <div class="ranking-score poor">{{ score }}</div>
+                <div class="ranking-info">
+                    <h3>Needs Improvement</h3>
+                    <p>Your resume needs more detail to stand out. Add the recommended skills, experience, and education info below.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Improvement Suggestions -->
+        {% if improvement_suggestions %}
+            <section class="improvements-section">
+                <h3 style="margin-top: 0; margin-bottom: 20px; color: #4b5563;">Recommendations to Strengthen Your Profile</h3>
+                <div class="improvements-list">
+                    {% for suggestion in improvement_suggestions %}
+                        <div class="improvement-item {{ suggestion.type }}">
+                            <h4>{{ suggestion.title }}</h4>
+                            <p>{{ suggestion.message }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    {% endif %}
+
+    {% if resume %}
+        <div class="result-card">
+            <h3>Parsed Resume Details</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 25px;">
+                {% if resume.email %}
+                    <div style="background: #f8f4ff; padding: 16px; border-radius: 12px;">
+                        <strong style="color: #7c3aed;">📧 Email</strong>
+                        <p style="margin: 8px 0 0 0; color: #4b5563;">{{ resume.email | join(', ') }}</p>
+                    </div>
+                {% endif %}
+                
+                {% if resume.phone %}
+                    <div style="background: #f0f9ff; padding: 16px; border-radius: 12px;">
+                        <strong style="color: #0284c7;">📞 Phone</strong>
+                        <p style="margin: 8px 0 0 0; color: #4b5563;">{{ resume.phone | join(', ') }}</p>
+                    </div>
+                {% endif %}
+                
+                {% if resume.education %}
+                    <div style="background: #f0fdf4; padding: 16px; border-radius: 12px;">
+                        <strong style="color: #16a34a;">🎓 Education</strong>
+                        <p style="margin: 8px 0 0 0; color: #4b5563;">{{ resume.education | join(', ') }}</p>
+                    </div>
+                {% endif %}
+                
+                {% if resume.experience_years %}
+                    <div style="background: #fef3c7; padding: 16px; border-radius: 12px;">
+                        <strong style="color: #d97706;">💼 Experience</strong>
+                        <p style="margin: 8px 0 0 0; color: #4b5563;">{{ resume.experience_years | join(', ') }} years</p>
+                    </div>
+                {% endif %}
+                
+                {% if resume.skills %}
+                    <div style="background: #fce7f3; padding: 16px; border-radius: 12px;">
+                        <strong style="color: #be185d;">🛠️ Skills</strong>
+                        <p style="margin: 8px 0 0 0; color: #4b5563;">{{ resume.skills | join(', ') }}</p>
+                    </div>
+                {% endif %}
+                
+            </div>
+
+            <!-- Resume Summary Section -->
+            <div style="background: linear-gradient(135deg, rgba(167, 139, 250, 0.08), rgba(192, 132, 252, 0.05)); border: 2px solid rgba(192, 132, 252, 0.2); border-radius: 16px; padding: 24px; margin-top: 30px;">
+                <h4 style="margin-top: 0; margin-bottom: 16px; color: #4b5563;">📋 Resume Summary</h4>
+                
+                {% if resume.skills %}
+                    <div style="margin-bottom: 16px;">
+                        <p style="margin: 0 0 8px 0; font-weight: 600; color: #4b5563;">Strengths:</p>
+                        <ul style="margin: 8px 0 0 0; padding-left: 20px; color: #6b7280;">
+                            <li>{{ resume.skills | length }} technical skills identified</li>
+                            {% if resume.email %}<li>Contact email on file</li>{% endif %}
+                            {% if resume.phone %}<li>Phone number provided</li>{% endif %}
+                            {% if resume.education %}<li>{{ resume.education | length }} education degree(s) listed</li>{% endif %}
+                        </ul>
+                    </div>
+                {% endif %}
+                
+                {% if resume.keywords %}
+                    <div>
+                        <p style="margin: 0 0 8px 0; font-weight: 600; color: #4b5563;">Top Expertise Areas:</p>
+                        {% if resume.skills %}
+                            <p style="margin: 0; color: #6b7280; line-height: 1.6;">
+                                {% for skill in resume.skills %}
+                                    <span style="display: inline-block; background: #e9d5ff; color: #6b21a8; padding: 4px 10px; border-radius: 6px; margin-right: 8px; margin-bottom: 6px; font-size: 0.9rem;">{{ skill }}</span>
+                                {% endfor %}
+                            </p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                
+                <!-- Improvement Suggestions -->
+                {% if improvement_suggestions %}
+                    <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(192, 132, 252, 0.2);">
+                        <p style="margin: 0 0 12px 0; font-weight: 600; color: #4b5563;">💡 Suggestions to Improve:</p>
+                        <ul style="margin: 0; padding-left: 20px; color: #6b7280;">
+                            {% for suggestion in improvement_suggestions %}
+                                <li style="margin-bottom: 8px;">{{ suggestion.message }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if matched_jobs %}
+            <section class="section-heading">
+                <div>
+                    <h2>Matched Jobs</h2>
+                    <p class="section-subtitle">Jobs ranked by similarity between your resume and job posting details.</p>
+                </div>
+            </section>
+
+            <div class="job-grid">
+                {% for matched in matched_jobs[:5] %}
+                    <div class="job-card">
+                        <h2>{{ matched.job.title }}</h2>
+                        <div class="job-meta">
+                            <span class="job-pill">Match: {{ matched.score }}%</span>
+                            <span class="job-pill">Experience: {{ matched.job.experience_required }}</span>
+                        </div>
+                        <!-- job skills hidden in matched results -->
+                        <p>{{ matched.job.description }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}
