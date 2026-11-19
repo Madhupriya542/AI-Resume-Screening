@@ -1,6 +1,16 @@
 {% extends "base.html" %}
 
 {% block content %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <ul class="flash-list">
+                {% for category, message in messages %}
+                    <li><strong>{{ category }}:</strong> {{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
     <section class="section-heading">
         <div>
             <h2>Upload Resume</h2>
@@ -166,6 +176,13 @@
                         </div>
                         <!-- job skills hidden in matched results -->
                         <p>{{ matched.job.description }}</p>
+                        <form method="POST" action="{{ url_for('apply_to_job', job_id=matched.job.id) }}" style="margin-top: 16px;">
+                            <input type="hidden" name="resume_filename" value="{{ resume_filename }}">
+                            <input type="hidden" name="candidate_email" value="{{ resume.email | join(', ') }}">
+                            <input type="hidden" name="candidate_phone" value="{{ resume.phone | join(', ') }}">
+                            <input type="hidden" name="score" value="{{ matched.score }}">
+                            <button type="submit">Apply to This Job</button>
+                        </form>
                     </div>
                 {% endfor %}
             </div>

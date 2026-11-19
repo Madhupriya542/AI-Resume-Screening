@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <section class="section-heading">
+        <div>
+            <h2>Recruiting Analytics</h2>
+            <p class="section-subtitle">Overview of open roles and candidate applications.</p>
+        </div>
+    </section>
+
+    <div class="job-grid">
+        <div class="job-card">
+            <h2>{{ job_count }}</h2>
+            <p>Open job postings</p>
+        </div>
+        <div class="job-card">
+            <h2>{{ application_count }}</h2>
+            <p>Total applications</p>
+        </div>
+    </div>
+
+    {% if top_jobs %}
+        <section class="section-heading" style="margin-top: 32px;">
+            <div>
+                <h2>Most Applied Roles</h2>
+            </div>
+        </section>
+        <div class="job-grid">
+            {% for title, count in top_jobs %}
+                <div class="job-card">
+                    <h2>{{ title }}</h2>
+                    <p>{{ count }} application(s)</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

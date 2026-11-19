@@ -1,11 +1,13 @@
-from datetime import datetime
+from datetime import datetime, UTC
 import os
 import re
 
 from flask import Flask, flash, redirect, render_template, request, url_for
+from werkzeug.utils import secure_filename
 from flask_sqlalchemy import SQLAlchemy
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from sqlalchemy import or_
 
 from resume_parser import extract_resume_data
 
@@ -204,6 +206,7 @@ def invalidate_job_cache():
 app = Flask(__name__)
 app.config.from_object("config")
 app.secret_key = os.getenv("SECRET_KEY", "devkey")
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -218,7 +221,20 @@ class JobPosting(db.Model):
     description = db.Column(db.Text, nullable=False)
     skills_required = db.Column(db.String(500), nullable=False)
     experience_required = db.Column(db.String(200), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
+
+
+class JobApplication(db.Model):
+    __tablename__ = "job_applications"
+
+    id = db.Column(db.Integer, primary_key=True)
+    job_id = db.Column(db.Integer, db.ForeignKey("job_postings.id"), nullable=False)
+    resume_filename = db.Column(db.String(255), nullable=False)
+    candidate_email = db.Column(db.String(255))
+    candidate_phone = db.Column(db.String(50))
+    score = db.Column(db.Float, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
+    job = db.relationship("JobPosting", backref=db.backref("applications", lazy=True))
 
 with app.app_context():
     db.create_all()
@@ -236,10 +252,30 @@ def upload():
             flash("Please upload a resume file.", "error")
             return render_template("upload_resume.html")
 
-        filepath = os.path.join(UPLOAD_FOLDER, file.filename)
+        filename = secure_filename(file.filename)
+        if not filename:
+            flash("Please provide a valid resume filename.", "error")
+            return render_template("upload_resume.html")
+        if not filename.lower().endswith(".pdf"):
+            flash("Only PDF resume files are supported.", "error")
+            return render_template("upload_resume.html")
+
+        filepath = os.path.join(UPLOAD_FOLDER, filename)
         file.save(filepath)
 
-        resume_data = extract_resume_data(filepath)
+        try:
+            resume_data = extract_resume_data(filepath)
+        except Exception:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            flash("The resume PDF could not be read. Please upload a valid, text-readable PDF.", "error")
+            return render_template("upload_resume.html")
+
+        if not resume_data.get("text", "").strip():
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            flash("No readable text was found in the PDF.", "error")
+            return render_template("upload_resume.html")
 
         jobs = JobPosting.query.order_by(JobPosting.created_at.desc()).all()
         
@@ -326,14 +362,78 @@ def upload():
             matched_jobs=matched_jobs,
             resume_ranking=resume_ranking,
             improvement_suggestions=improvement_suggestions,
+            resume_filename=filename,
         )
 
     return render_template("upload_resume.html")
 
 @app.route("/jobs")
 def list_jobs():
-    jobs = JobPosting.query.order_by(JobPosting.created_at.desc()).all()
-    return render_template("jobs.html", jobs=jobs)
+    query = request.args.get("q", "").strip()
+    experience = request.args.get("experience", "").strip()
+
+    jobs_query = JobPosting.query
+    if query:
+        pattern = f"%{query}%"
+        jobs_query = jobs_query.filter(
+            or_(
+                JobPosting.title.ilike(pattern),
+                JobPosting.description.ilike(pattern),
+                JobPosting.skills_required.ilike(pattern),
+            )
+        )
+    if experience:
+        jobs_query = jobs_query.filter(JobPosting.experience_required.ilike(f"%{experience}%"))
+
+    jobs = jobs_query.order_by(JobPosting.created_at.desc()).all()
+    return render_template("jobs.html", jobs=jobs, query=query, experience=experience)
+
+
+@app.route("/jobs/<int:job_id>/apply", methods=["POST"])
+def apply_to_job(job_id):
+    job = db.session.get(JobPosting, job_id)
+    if not job:
+        flash("Job posting not found.", "error")
+        return redirect(url_for("list_jobs"))
+
+    email_values = request.form.get("candidate_email", "").strip()
+    phone_values = request.form.get("candidate_phone", "").strip()
+    try:
+        score = max(0, min(100, float(request.form.get("score", 0))))
+    except (TypeError, ValueError):
+        score = 0
+
+    application = JobApplication(
+        job_id=job.id,
+        resume_filename=request.form.get("resume_filename", "").strip(),
+        candidate_email=email_values or None,
+        candidate_phone=phone_values or None,
+        score=score,
+    )
+    db.session.add(application)
+    db.session.commit()
+    flash(f"Application submitted for {job.title}.", "success")
+    return redirect(url_for("list_jobs"))
+
+
+@app.route("/analytics")
+def analytics():
+    job_count = JobPosting.query.count()
+    application_count = JobApplication.query.count()
+    top_jobs = (
+        db.session.query(JobPosting.title, db.func.count(JobApplication.id))
+        .join(JobApplication, JobApplication.job_id == JobPosting.id)
+        .group_by(JobPosting.id)
+        .order_by(db.func.count(JobApplication.id).desc())
+        .limit(5)
+        .all()
+    )
+    return render_template(
+        "analytics.html",
+        job_count=job_count,
+        application_count=application_count,
+        top_jobs=top_jobs,
+    )
 
 @app.route("/jobs/new", methods=["GET", "POST"])
 def new_job():
