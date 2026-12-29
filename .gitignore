@@ -1,0 +1,27 @@
+# Python environments
+.venv/
+venv/
+env/
+.env
+.env.*
+*.py[cod]
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+
+# Flask local data
+instance/
+!instance/.gitkeep
+cache/
+database/
+uploads/*.pdf
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Render and deployment secrets
+*.pem
+*.key

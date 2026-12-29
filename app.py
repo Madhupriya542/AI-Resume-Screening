@@ -1,6 +1,7 @@
 from datetime import datetime, UTC
 import os
 import re
+from uuid import uuid4
 
 from flask import Flask, flash, redirect, render_template, request, url_for
 from werkzeug.utils import secure_filename
@@ -33,7 +34,7 @@ _job_vector_cache = {
 }
 
 # Disk cache location
-CACHE_DIR = "cache"
+CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 JOB_IDS_PATH = os.path.join(CACHE_DIR, "job_ids.pkl")
 VECTORIZER_PATH = os.path.join(CACHE_DIR, "vectorizer.joblib")
@@ -205,10 +206,10 @@ def invalidate_job_cache():
 
 app = Flask(__name__)
 app.config.from_object("config")
-app.secret_key = os.getenv("SECRET_KEY", "devkey")
+app.secret_key = os.getenv("SECRET_KEY") or os.urandom(24)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
-UPLOAD_FOLDER = "uploads"
+UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 db = SQLAlchemy(app)
@@ -252,14 +253,15 @@ def upload():
             flash("Please upload a resume file.", "error")
             return render_template("upload_resume.html")
 
-        filename = secure_filename(file.filename)
-        if not filename:
+        supplied_filename = secure_filename(file.filename)
+        if not supplied_filename:
             flash("Please provide a valid resume filename.", "error")
             return render_template("upload_resume.html")
-        if not filename.lower().endswith(".pdf"):
+        if not supplied_filename.lower().endswith(".pdf"):
             flash("Only PDF resume files are supported.", "error")
             return render_template("upload_resume.html")
 
+        filename = f"{uuid4().hex}_{supplied_filename}"
         filepath = os.path.join(UPLOAD_FOLDER, filename)
         file.save(filepath)
 
@@ -474,4 +476,4 @@ def test():
 
 if __name__ == '__main__':
     port = int(os.getenv("PORT", 5000))
-    app.run(debug=True, host="0.0.0.0", port=port)
+    app.run(debug=False, host="0.0.0.0", port=port)
